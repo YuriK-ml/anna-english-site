@@ -553,7 +553,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['message'])) {
 
         .steps li { margin: 10px 0; }
 
-        .reviews-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+        .reviews-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
         .reviews-grid summary { cursor: pointer; color: var(--accent); margin-top: 12px; }
         .reviews-grid details p { margin-top: 12px; }
         .reviews-grid .review-author { margin-top: 12px; font-size: 13px; }
@@ -911,6 +911,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['message'])) {
                 <p>«Хотела выразить благодарность за знания, которые получил мой ребёнок. Хорошая работа была выполнена. За 4 четверть ему 5 поставили. А итоговая 4. Отличная работа.»</p>
             </details>
             <p class="review-author">Надежда, мама ученика</p>
+        </div>
+        <div class="mini-card">
+            <h3>Понимание английского и уверенность в себе</h3>
+            <p>«Ярослав начал что-то понимать и не наугад делает, а что-то соображает».</p>
+            <details>
+                <summary><span class="review-more">Читать полностью</span><span class="review-less">Свернуть</span></summary>
+                <p>«Анна, хочу вас поблагодарить! Я уже вижу, что Ярослав начал что-то понимать и не наугад делает, а что-то соображает. По оценкам пока не скажу, он опять проболел неделю, но, по крайней мере, сам что-то стал делать и больше не кричит, что это невозможно».</p>
+            </details>
+            <p class="review-author">Екатерина, мама ученика</p>
         </div>
     </div>
 </div>
