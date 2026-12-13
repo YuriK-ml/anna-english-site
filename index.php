@@ -103,21 +103,17 @@ if (
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['get_user'])) {
 	rl_main_or_429('get_user', 12, 60, 1200);
 
-    $name = '';
-    $contact = '';
-
-    if (isset($_POST['name'])) {
-        $name = trim($_POST['name']);
+    $name = $_POST['name'] ?? '';
+    if (!is_string($name) || trim($name) === '') {
+        http_response_code(400);
+        echo 'invalid_input';
+        exit;
     }
-
-    if (isset($_POST['contact'])) {
-        $contact = trim($_POST['contact']);
-    }
+    $name = trim($name);
 
     // Basic input limits to reduce abuse and avoid huge files.
     $MAX_INPUT_LEN = 160;
     if (strlen($name) > $MAX_INPUT_LEN) $name = substr($name, 0, $MAX_INPUT_LEN);
-    if (strlen($contact) > $MAX_INPUT_LEN) $contact = substr($contact, 0, $MAX_INPUT_LEN);
 
     $file = users_db_path();
 
@@ -140,10 +136,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['get_user'])) {
     $test_user = null;
 
     foreach ($users as $u) {
-        if (
-            ($name !== '' && isset($u['name']) && $u['name'] === $name) ||
-            ($contact !== '' && isset($u['contact']) && $u['contact'] === $contact)
-        ) {
+        if (($u['name'] ?? null) === $name) {
             $test_user = $u['test_user'];
             break;
         }
@@ -176,7 +169,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['get_user'])) {
 
         $users[] = array(
             'name' => $name,
-            'contact' => $contact,
             'test_user' => $test_user,
             'last_used' => date('Y-m-d H:i:s')
         );
@@ -194,20 +186,57 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['get_user'])) {
     try {
         $token = $TELEGRAM_TOKEN;
         $chat_ids = [1387433465, 8527953030];
-        $safeName = ($name !== '') ? $name : 'не указано';
-        $safeContact = ($contact !== '') ? $contact : 'не указан';
         $msg = "English Test STARTED\n" .
-               "Имя: {$safeName}\n" .
-               "Контакт: {$safeContact}\n" .
+               "Имя или псевдоним: {$name}\n" .
                "Логин: {$test_user}";
         foreach ($chat_ids as $chat_id) {
-            @file_get_contents("https://api.telegram.org/bot$token/sendMessage?" . http_build_query([
-                'chat_id' => $chat_id,
-                'text' => $msg
-            ]));
+            $ch = curl_init("https://api.telegram.org/bot$token/sendMessage");
+            if ($ch === false) {
+                error_log('Telegram notify failed [progressme]: init_error');
+                continue;
+            }
+
+            $configured = curl_setopt_array($ch, [
+                CURLOPT_POST => true,
+                CURLOPT_POSTFIELDS => http_build_query([
+                    'chat_id' => $chat_id,
+                    'text' => $msg,
+                ]),
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_CONNECTTIMEOUT => 5,
+                CURLOPT_TIMEOUT => 5,
+            ]);
+            if (!$configured) {
+                curl_close($ch);
+                error_log('Telegram notify failed [progressme]: configuration_error');
+                continue;
+            }
+
+            $response = curl_exec($ch);
+            $httpStatus = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $transportFailed = $response === false;
+            curl_close($ch);
+
+            if ($transportFailed) {
+                error_log('Telegram notify failed [progressme]: transport_error');
+                continue;
+            }
+            if ($httpStatus !== 200) {
+                error_log('Telegram notify failed [progressme]: http_error');
+                continue;
+            }
+
+            $telegramResult = json_decode($response, true);
+            if (!is_array($telegramResult)) {
+                error_log('Telegram notify failed [progressme]: invalid_response');
+                continue;
+            }
+            if (($telegramResult['ok'] ?? false) !== true) {
+                error_log('Telegram notify failed [progressme]: api_error');
+            }
         }
     } catch (Throwable $e) {
-        error_log('Telegram notify failed: ' . $e->getMessage());
+        error_log('Telegram notify failed [progressme]: unexpected_error');
     }
 
     echo $test_user;
@@ -524,6 +553,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['message'])) {
 
         .steps li { margin: 10px 0; }
 
+        .reviews-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+        .reviews-grid summary { cursor: pointer; color: var(--accent); margin-top: 12px; }
+        .reviews-grid details p { margin-top: 12px; }
+        .reviews-grid .review-author { margin-top: 12px; font-size: 13px; }
+        .reviews-grid .review-less, .reviews-grid details[open] .review-more { display: none; }
+        .reviews-grid details[open] .review-less { display: inline; }
+
         .contact-cta {
             background: linear-gradient(135deg, rgba(52,152,219,0.18), rgba(0,0,0,0.55));
             border-color: rgba(52,152,219,0.25);
@@ -685,6 +721,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['message'])) {
         <li>Обсудить результат с Анной</li>
         <li>Начать занятия</li>
     </ol>
+    <div class="mini-card" style="margin-top:14px;">
+        <h3>Первый пробный урок — бесплатно</h3>
+        <p>Познакомимся, определим уровень английского и обсудим подходящий формат занятий</p>
+    </div>
 </div>
 
 <div class="section">
@@ -831,6 +871,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['message'])) {
 </div>
 -->
 
+<div class="section">
+    <h2>Стоимость и условия занятий</h2>
+    <p style="font-size:24px; font-weight:bold; margin:14px 0;">900 ₽ — индивидуальное занятие продолжительностью 55 минут.</p>
+    <ul class="list">
+        <li>Занятия проводятся онлайн.</li>
+        <li>Оплата возможна после каждого занятия или за месяц вперёд.</li>
+        <li>При необходимости отмены или переноса занятия желательно предупредить преподавателя минимум за 24 часа.</li>
+        <li>При оплате за месяц вперёд перенос занятия или зачёт оплаты на следующий месяц согласовывается с преподавателем.</li>
+    </ul>
+</div>
+
+<div class="section">
+    <h2>Отзывы родителей и учеников</h2>
+    <div class="feature-grid reviews-grid">
+        <div class="mini-card">
+            <h3>Заметный прогресс в английском</h3>
+            <p>«За всё это время оценки улучшились намного!»</p>
+            <details>
+                <summary><span class="review-more">Читать полностью</span><span class="review-less">Свернуть</span></summary>
+                <p>«Спасибо вам большое за работу с Аней. За всё это время оценки улучшились намного! Дальше тоже планируем заниматься только с вами. И летом тоже»</p>
+            </details>
+            <p class="review-author">Анастасия, мама ученицы</p>
+        </div>
+        <div class="mini-card">
+            <h3>Комфортные и интересные занятия</h3>
+            <p>«Дочь ходила с огромным удовольствием. Уровень английского языка подтянули очень хорошо»</p>
+            <details>
+                <summary><span class="review-more">Читать полностью</span><span class="review-less">Свернуть</span></summary>
+                <p>«Анна Юрьевна находит общий язык с детьми. Очень комфортный преподаватель. Занимались два, иногда три раза в неделю в очень уютной, почти домашней обстановке. Дочь ходила с огромным удовольствием. Домашние задания были небольшими, в учебное время всё успевали. Уровень английского языка подтянули очень хорошо.»</p>
+            </details>
+            <p class="review-author">Марина, мама ученицы</p>
+        </div>
+        <div class="mini-card">
+            <h3>Благодарность за результат</h3>
+            <p>«За 4 четверть ему 5 поставили. А итоговая 4. Отличная работа»</p>
+            <details>
+                <summary><span class="review-more">Читать полностью</span><span class="review-less">Свернуть</span></summary>
+                <p>«Хотела выразить благодарность за знания, которые получил мой ребёнок. Хорошая работа была выполнена. За 4 четверть ему 5 поставили. А итоговая 4. Отличная работа.»</p>
+            </details>
+            <p class="review-author">Надежда, мама ученика</p>
+        </div>
+    </div>
+</div>
+
 <!-- EMAIL -->
 <div class="section contact-cta">
     <h2>Напишите Анне, чтобы обсудить обучение</h2>
@@ -855,10 +939,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['message'])) {
     </div>
 </div>
 
-<div class="section muted-footer">
-    <h2>Другие проекты</h2>
-</div>
-
 </div>
 
 <!-- МОДАЛКА -->
@@ -867,11 +947,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['message'])) {
         
         <h3>Прохождение теста</h3>
 
-        <input id="userName" type="text" placeholder="Ваше имя" class="modal-input">
+        <input id="userName" type="text" placeholder="Имя или псевдоним" class="modal-input" required>
 
-        <input id="userContact" type="text" placeholder="Email или телефон (необязательно)" class="modal-input">
-               
-        
         <button id="testButton" onclick="startTest()" class="modal-button">Продолжить</button>
 
         <div id="testResult" style="margin-top:20px;"></div>
@@ -882,7 +959,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['message'])) {
     </div>
 </div>
 
-<script defer src="/analytics.js"></script>
+<script defer src="/analytics.js?v=2"></script>
 
 <script>
 const accounts = [
@@ -910,14 +987,17 @@ async function startTest() {
 
     // 👉 2-й клик — открываем тест
     if (testReady) {
-        if (window.annaAnalytics && typeof window.annaAnalytics.trackOut === 'function') {\r\n            window.annaAnalytics.trackOut('progressme_test');\r\n        }\r\n        window.open(savedLoginUrl, '_blank');\r\n        return;
+        if (window.annaAnalytics && typeof window.annaAnalytics.trackOut === 'function') {
+            window.annaAnalytics.trackOut('progressme_test');
+        }
+        window.open(savedLoginUrl, '_blank');
+        return;
     }
 
-    const name = document.getElementById("userName").value;
-    const contact = document.getElementById("userContact").value;
+    const name = document.getElementById("userName").value.trim();
 
     if (!name) {
-        alert("Введите имя");
+        alert("Введите имя или псевдоним");
         return;
     }
 
@@ -928,8 +1008,7 @@ async function startTest() {
         },
         body:
             "get_user=1" +
-            "&name=" + encodeURIComponent(name) +
-            "&contact=" + encodeURIComponent(contact)
+            "&name=" + encodeURIComponent(name)
     });
 
     const testUser = await response.text();
@@ -951,21 +1030,6 @@ async function startTest() {
     document.getElementById("testButton").innerText = "Открыть тест";
 
     testReady = true;
-
-    const message = `
-🟡 English Test STARTED
-Имя: ${name}
-Контакт: ${contact || "не указан"}
-Логин: ${acc.name}
-    `;
-
-    await fetch("/", {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/x-www-form-urlencoded"
-        },
-        body: "message=" + encodeURIComponent(message)
-    });
 }
 
 </script>

@@ -519,7 +519,10 @@ try {
       <div class="flash <?php echo $flashType === 'ok' ? 'ok' : ($flashType === 'error' ? 'error' : '') ?>">
         <?php echo h($flash); ?>
         <?php if ($oneTimeCode !== ''): ?>
-          <div class="codebox">Код ученика: <b><?php echo h($oneTimeCode); ?></b></div>
+          <div class="codebox row">
+            <span>Код ученика: <b id="studentCode"><?php echo h($oneTimeCode); ?></b></span>
+            <button type="button" class="ghost" id="copyStudentCode" aria-live="polite">Скопировать код</button>
+          </div>
         <?php endif; ?>
       </div>
     <?php endif; ?>
@@ -687,13 +690,31 @@ try {
 
   <?php if ($flash !== ''): ?>
     <script>
+      var copyButton = document.getElementById('copyStudentCode');
+      if (copyButton) {
+        copyButton.addEventListener('click', async function () {
+          copyButton.disabled = true;
+          try {
+            await navigator.clipboard.writeText(document.getElementById('studentCode').textContent);
+            copyButton.textContent = 'Скопировано';
+            setTimeout(function () {
+              copyButton.textContent = 'Скопировать код';
+              copyButton.disabled = false;
+            }, 2000);
+          } catch (e) {
+            copyButton.disabled = false;
+            alert('Не удалось скопировать код. Выделите и скопируйте его вручную.');
+          }
+        });
+      }
+
       // Auto-hide flash messages to avoid a permanently visible “saved” label.
       setTimeout(function () {
         try {
           var el = document.querySelector('.flash');
           if (el) el.style.display = 'none';
         } catch (e) {}
-      }, 4500);
+      }, 10000);
     </script>
   <?php endif; ?>
 </body>
