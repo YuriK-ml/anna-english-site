@@ -367,9 +367,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['message'])) {
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <title>Anna English AI — обучение английскому с AI | тест и подбор программы</title>
-    <meta name="description" content="Anna English AI – умный AI-помощник и образовательные ресурсы для изучения английского. Курсы, тесты и AI-приложения для эффективного обучения.">
-    <meta name="keywords" content="English, AI, AI Assistant, Learning, Anna, Education, Test, Courses">
+    <title>Репетитор английского языка для детей и школьников онлайн — Анна</title>
+    <meta name="description" content="Индивидуальные уроки английского для детей от 6 лет и школьников 1–9 классов. Помощь со школьной программой, разговорный английский и персональный AI Tutor. Запись на пробный урок.">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <style>
@@ -685,6 +684,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['message'])) {
             
         
     </style>
+  <link rel="canonical" href="https://anna.korobkovhub.ru/" />
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://anna.korobkovhub.ru/#website",
+      "url": "https://anna.korobkovhub.ru/",
+      "name": "Anna English AI",
+      "inLanguage": "ru",
+      "description": "Индивидуальные уроки английского для детей от 6 лет и школьников 1–9 классов. Помощь со школьной программой, разговорный английский и персональный AI Tutor. Запись на пробный урок."
+    },
+    {
+      "@type": "Person",
+      "@id": "https://anna.korobkovhub.ru/teacher.html#anna",
+      "name": "Анна",
+      "url": "https://anna.korobkovhub.ru/teacher.html",
+      "jobTitle": "Преподаватель английского языка"
+    },
+    {
+      "@type": "Service",
+      "@id": "https://anna.korobkovhub.ru/#lessons",
+      "name": "Индивидуальные онлайн-занятия английским языком",
+      "serviceType": "Обучение английскому языку детей и школьников",
+      "provider": {
+        "@id": "https://anna.korobkovhub.ru/teacher.html#anna"
+      },
+      "url": "https://anna.korobkovhub.ru/",
+      "description": "Индивидуальное онлайн-занятие продолжительностью 55 минут.",
+      "offers": {
+        "@type": "Offer",
+        "price": "900",
+        "priceCurrency": "RUB",
+        "url": "https://anna.korobkovhub.ru/#contacts"
+      }
+    }
+  ]
+}
+  </script>
 </head>
 
 <body>
@@ -692,7 +731,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['message'])) {
 <header class="hero">
     <div class="hero-inner">
         <h1 class="hero-title">Английский для школьников онлайн</h1>
-        <p class="hero-subtitle">Индивидуальные занятия с преподавателем Анной на современной платформе</p>
+        <p class="hero-subtitle">Индивидуальные занятия с преподавателем Анной для детей от 6 лет и школьников 1–9 классов</p>
         <div class="hero-actions">
             <a class="button" onclick="openTestModal()">Пройти тест</a>
             <a class="button button-ghost" href="/teacher.html">О преподавателе</a>
@@ -925,7 +964,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['message'])) {
 </div>
 
 <!-- EMAIL -->
-<div class="section contact-cta">
+<div class="section contact-cta" id="contacts">
     <h2>Напишите Анне, чтобы обсудить обучение</h2>
     <p class="lead">Коротко опишите цель (школа, оценки, экзамены) — Анна ответит и подскажет формат.</p>
 

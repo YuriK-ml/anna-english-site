@@ -13,3 +13,11 @@
 <Files "tutor_auth_config.php">
   Require all denied
 </Files>
+
+# Search indexing: service, administration and private URLs are not search pages.
+# Do not block these paths in robots.txt: crawlers need to read this header.
+<IfModule mod_headers.c>
+  <If "%{REQUEST_URI} =~ m#^/(?:tutor-admin(?:/|$)|api(?:/|$)|tutor/(?:auth|session|demo|logout)\.php(?:/|$)|(?:private_paths|config(?:\.example)?|openai_config(?:\.example)?|tutor_auth_config(?:\.example)?)\.php$|users\.json$|ADMIN\.md$|google8a41b4b915bbabfc\.html$)#">
+    Header always set X-Robots-Tag "noindex, nofollow"
+  </If>
+</IfModule>
